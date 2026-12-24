@@ -1,0 +1,5 @@
+# Packaged into the Lambda function by `sam build`.
+# boto3 is bundled because the Converse outputConfig (structured outputs)
+# field needs a newer botocore than older Lambda runtime images ship.
+boto3==1.45.7
+pypdf==7.4.2

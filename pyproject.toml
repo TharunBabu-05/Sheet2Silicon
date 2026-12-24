@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sheet2silicon"
+version = "0.1.0"
+description = "Extract register maps from datasheet PDFs with Amazon Bedrock and generate checked C drivers."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+authors = [{ name = "Tharun Babu" }]
+keywords = ["amazon-bedrock", "embedded", "datasheet", "register-map", "i2c", "code-generation"]
+dependencies = [
+    "boto3>=1.45.7",
+    "pypdf>=7.4,<8",
+]
+
+[project.urls]
+Repository = "https://github.com/TharunBabu-05/Sheet2Silicon"
+
+[project.scripts]
+s2s = "sheet2silicon.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

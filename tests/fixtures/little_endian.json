@@ -1,0 +1,67 @@
+{
+  "device": {
+    "name": "TestDev",
+    "manufacturer": "",
+    "bus": "i2c",
+    "i2c_addresses": ["0x2C"],
+    "register_address_bits": 16,
+    "byte_order": "little"
+  },
+  "registers": [
+    {
+      "name": "ID",
+      "address": "0x0010",
+      "width_bits": 32,
+      "access": "R",
+      "reset_value": "unknown",
+      "description": "Device ID.",
+      "source_page": 3,
+      "fields": []
+    },
+    {
+      "name": "CMD",
+      "address": "0x0020",
+      "width_bits": 8,
+      "access": "W",
+      "reset_value": "0x00",
+      "description": "Command register. Description with */ and ?? that must not break the comment.",
+      "source_page": 4,
+      "fields": [
+        {
+          "name": "OP",
+          "msb": 7,
+          "lsb": 4,
+          "access": "W",
+          "reset_value": "0x0",
+          "description": "Operation, ±10 µA.",
+          "values": [
+            {"name": "NOP", "value": "0x0", "description": "No operation"},
+            {"name": "RESET", "value": "0xA", "description": "Soft reset"}
+          ]
+        },
+        {
+          "name": "RESERVED",
+          "msb": 3,
+          "lsb": 0,
+          "access": "W",
+          "reset_value": "0x0",
+          "description": "Write 0.",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "GAIN",
+      "address": "0x1234",
+      "width_bits": 24,
+      "access": "RW",
+      "reset_value": "0x000100",
+      "description": "Gain trim.",
+      "source_page": 5,
+      "fields": [
+        {"name": "GAIN", "msb": 23, "lsb": 0, "access": "RW", "reset_value": "0x000100", "description": "", "values": []}
+      ]
+    }
+  ],
+  "uncertainties": ["The reset value of ID is not given."]
+}
