@@ -1,0 +1,2 @@
+# Only needed to regenerate assets/demo.gif (tools/make_assets.py).
+pillow>=11
