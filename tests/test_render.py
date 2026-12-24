@@ -70,13 +70,13 @@ def test_device_name_starting_with_digit(ads1115):
     assert "#define DEV_24LC256_REG_CONFIG" in files["dev_24lc256_regs.h"]
 
 
-def _build_and_run(files: dict[str, str], harness: str, tmp_path: Path) -> None:
+def _build_and_run(files: dict[str, str], harness: str, tmp_path: Path, *flags: str) -> None:
     for name, text in files.items():
         (tmp_path / name).write_text(text, encoding="utf-8")
     c_files = [str(tmp_path / n) for n in files if n.endswith(".c")]
     exe = tmp_path / "harness.exe"
     subprocess.run(
-        [GCC, *C_FLAGS, "-I", str(tmp_path), str(ROOT / "tests" / "c" / harness), *c_files, "-o", str(exe)],
+        [GCC, *C_FLAGS, *flags, "-I", str(tmp_path), str(ROOT / "tests" / "c" / harness), *c_files, "-o", str(exe)],
         check=True, capture_output=True, text=True,
     )
     run = subprocess.run([str(exe)], capture_output=True, text=True)

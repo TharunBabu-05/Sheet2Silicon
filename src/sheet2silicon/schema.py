@@ -1,4 +1,9 @@
-"""JSON schema that the model's register map must follow.
+"""JSON schema that the model's register or command map must follow.
+
+Most chips are controlled through registers. Display controllers such as the
+SSD1306 are controlled through command bytes instead, so the same schema has an
+optional-in-practice ``commands`` list. Both lists are required keys (a device
+fills one and leaves the other empty), which keeps every property required.
 
 The schema is sent to Amazon Bedrock as a structured-output format, so the
 model can only answer with JSON of this shape. Every property is required and
@@ -92,6 +97,36 @@ _REGISTER = {
     },
 }
 
+_COMMAND_ARG = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["name", "description"],
+    "properties": {
+        "name": {"type": "string", "description": "Lower-case C-friendly name, e.g. contrast or start_column."},
+        "description": {"type": "string"},
+    },
+}
+
+_COMMAND = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["name", "opcode", "args", "description", "source_page"],
+    "properties": {
+        "name": {"type": "string", "description": "Command name, e.g. SET_CONTRAST."},
+        "opcode": {"type": "string", "pattern": "^0x[0-9A-Fa-f]{1,2}$", "description": "Command byte in hex."},
+        "args": {
+            "type": "array",
+            "items": _COMMAND_ARG,
+            "description": "One entry per byte sent after the opcode. Empty if the command has none.",
+        },
+        "description": {"type": "string"},
+        "source_page": {
+            "type": "integer",
+            "description": "Page number printed on the datasheet page, 0 if none is printed.",
+        },
+    },
+}
+
 _DEVICE = {
     "type": "object",
     "additionalProperties": False,
@@ -102,6 +137,8 @@ _DEVICE = {
         "i2c_addresses",
         "register_address_bits",
         "byte_order",
+        "control_byte_command",
+        "control_byte_data",
     ],
     "properties": {
         "name": {"type": "string", "description": "Part number, e.g. ADS1115."},
@@ -121,16 +158,29 @@ _DEVICE = {
             "enum": BYTE_ORDER_VALUES,
             "description": "Byte order of multi-byte registers on the bus.",
         },
+        "control_byte_command": {
+            "type": "string",
+            "pattern": HEX_OR_UNKNOWN_PATTERN,
+            "description": "Command devices only: the I2C control byte that precedes a stream of "
+            "command bytes. unknown for register devices.",
+        },
+        "control_byte_data": {
+            "type": "string",
+            "pattern": HEX_OR_UNKNOWN_PATTERN,
+            "description": "Command devices only: the I2C control byte that precedes a stream of "
+            "display data bytes. unknown for register devices.",
+        },
     },
 }
 
 REGISTER_MAP_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["device", "registers", "uncertainties"],
+    "required": ["device", "registers", "commands", "uncertainties"],
     "properties": {
         "device": _DEVICE,
-        "registers": {"type": "array", "items": _REGISTER},
+        "registers": {"type": "array", "items": _REGISTER, "description": "Empty for command devices."},
+        "commands": {"type": "array", "items": _COMMAND, "description": "Empty for register devices."},
         "uncertainties": {
             "type": "array",
             "items": {"type": "string"},

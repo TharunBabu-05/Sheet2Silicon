@@ -46,8 +46,8 @@ def build(
     status = GENERATED if report.ok else BLOCKED
     if report.ok and reg_map.device.bus not in ("i2c", "i2c_spi"):
         report.warnings.append(
-            f"device.bus: {reg_map.device.bus} devices get the register header only; "
-            "the driver template supports I2C"
+            f"device.bus: {reg_map.device.bus} devices get the header only; "
+            "the driver templates support I2C"
         )
     files["report.md"] = render_report(
         status=status,
@@ -100,7 +100,19 @@ def render_report(
     if reg_map is not None and reg_map.uncertainties:
         lines += ["## Notes from the model", ""] + [f"- {u}" for u in reg_map.uncertainties] + [""]
 
-    if reg_map is not None:
+    if reg_map is not None and reg_map.commands:
+        lines += [
+            "## Commands",
+            "",
+            "| Opcode | Name | Arguments | Page |",
+            "| --- | --- | --- | --- |",
+        ]
+        for cmd in reg_map.commands:
+            args = ", ".join(a.ident for a in cmd.args) or "-"
+            lines.append(f"| 0x{cmd.opcode:02X} | {cmd.name} | {args} | {cmd.source_page or '-'} |")
+        lines.append("")
+
+    if reg_map is not None and reg_map.registers:
         digits = reg_map.device.register_address_bits // 4
         lines += [
             "## Registers",

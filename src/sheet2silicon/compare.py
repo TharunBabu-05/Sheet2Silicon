@@ -20,6 +20,9 @@ class Comparison:
     fields_matched: int = 0
     values_expected: int = 0
     values_matched: int = 0
+    commands_expected: int = 0
+    commands_found: int = 0
+    commands_matched: int = 0
     attributes_checked: int = 0
     attributes_correct: int = 0
     differences: list[str] = field(default_factory=list)
@@ -91,6 +94,20 @@ def compare(expected: RegisterMap, actual: RegisterMap) -> Comparison:
             for value in sorted(got_values - {v.value for v in fw.values}):
                 result.differences.append(f"{flabel}: extra value 0x{value:X}")
 
+    exp_cmds = {c.opcode: c for c in expected.commands}
+    act_cmds = {c.opcode: c for c in actual.commands}
+    result.commands_expected = len(exp_cmds)
+    result.commands_found = len(act_cmds)
+    for opcode in sorted(exp_cmds.keys() - act_cmds.keys()):
+        result.differences.append(f"missing command {exp_cmds[opcode].name} (0x{opcode:02X})")
+    for opcode in sorted(act_cmds.keys() - exp_cmds.keys()):
+        result.differences.append(f"extra command {act_cmds[opcode].name} (0x{opcode:02X})")
+    for opcode in sorted(exp_cmds.keys() & act_cmds.keys()):
+        want, got = exp_cmds[opcode], act_cmds[opcode]
+        result.commands_matched += 1
+        check(f"{want.name} name", want.ident, got.ident)
+        check(f"{want.name} argument count", len(want.args), len(got.args))
+
     return result
 
 
@@ -101,6 +118,9 @@ def format_comparison(c: Comparison) -> str:
         f"Fields     found {c.fields_matched}/{c.fields_expected} ({_ratio(c.fields_matched, c.fields_expected)} recall), "
         f"precision {_ratio(c.fields_matched, c.fields_found)}",
         f"Values     found {c.values_matched}/{c.values_expected} ({_ratio(c.values_matched, c.values_expected)})",
+        *([f"Commands   found {c.commands_matched}/{c.commands_expected} "
+           f"({_ratio(c.commands_matched, c.commands_expected)} recall), {c.commands_found - c.commands_matched} extra"]
+          if c.commands_expected or c.commands_found else []),
         f"Attributes correct {c.attributes_correct}/{c.attributes_checked} "
         f"({_ratio(c.attributes_correct, c.attributes_checked)}) for matched registers and fields",
     ]

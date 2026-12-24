@@ -10,7 +10,9 @@
       "0x4B"
     ],
     "register_address_bits": 8,
-    "byte_order": "big"
+    "byte_order": "big",
+    "control_byte_command": "unknown",
+    "control_byte_data": "unknown"
   },
   "registers": [
     {
@@ -345,5 +347,6 @@
       ]
     }
   ],
+  "commands": [],
   "uncertainties": []
 }

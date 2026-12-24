@@ -5,7 +5,9 @@
     "bus": "i2c",
     "i2c_addresses": ["0x2C"],
     "register_address_bits": 16,
-    "byte_order": "little"
+    "byte_order": "little",
+    "control_byte_command": "unknown",
+    "control_byte_data": "unknown"
   },
   "registers": [
     {
@@ -63,5 +65,6 @@
       ]
     }
   ],
+  "commands": [],
   "uncertainties": ["The reset value of ID is not given."]
 }
