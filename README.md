@@ -160,7 +160,7 @@ same checks.
 | --- | --- |
 | `<part>_regs.h` | Register addresses and resets. For every field: `_POS`, `_MSK`, `_GET()`, `_SET()` and named values |
 | `<part>.h`, `<part>.c` | `read_reg`, `write_reg` and `update_reg`. Handles register address width, byte order, register size and read/write access |
-| `regmap.json` | The checked map. Edit it and run `s2s render` again |
+| `regmap.json` | The checked map (registers or commands). Edit it and run `s2s render` again |
 | `report.md` | Errors, warnings, the model's own uncertainty notes, a register table and token usage |
 | `raw_extraction.json` | The model's answer before validation |
 | `status.json` | Lambda only: `generated`, `blocked` or `failed` |
@@ -176,6 +176,32 @@ typedef int (*ads1115_write_read_fn)(void *ctx, uint8_t addr7,
 
 [`examples/ads1115/esp32_demo`](examples/ads1115/esp32_demo/esp32_demo.ino)
 implements them with the ESP32 Arduino `Wire` library.
+
+### Chips with commands instead of registers
+
+Display controllers such as the **SSD1306** (the chip on the common 0.96" OLED
+modules) have no register map. You send command bytes, some followed by
+argument bytes, then a stream of pixel data. For those chips the model fills a
+`commands` list instead of `registers`, and the output is:
+
+| File | Contents |
+| --- | --- |
+| `<part>_cmds.h` | I2C addresses, the two I2C control bytes and one `<PART>_CMD_<NAME>` opcode per command |
+| `<part>.h`, `<part>.c` | `write_cmd`, `write_data` (splits long data into chunks) and one typed function per command |
+
+```c
+ssd1306_cmd_charge_pump(&oled, 0x14);
+ssd1306_cmd_set_column_address(&oled, 0, 127);
+ssd1306_cmd_set_page_address(&oled, 0, 7);
+ssd1306_write_data(&oled, framebuffer, 1024);
+```
+
+The tests run the generated driver against an **emulator of the SSD1306's I2C
+protocol** (`tests/c/test_ssd1306.c`). It rejects a transfer whose control byte,
+opcode or argument count is wrong, and checks that a 1024-byte frame lands in
+display memory in order, with 31-byte, 7-byte and 1-byte chunking.
+[`examples/ssd1306/esp32_demo`](examples/ssd1306/esp32_demo/esp32_demo.ino)
+draws text and a moving wave on a real module with it.
 
 <img src="assets/divider.svg" width="100%" alt="">
 
@@ -246,7 +272,7 @@ Claude models are Marketplace products and may be unavailable there.
 | `s2s` command | AWS needed | What it does |
 | --- | --- | --- |
 | `extract <pdf> --pages --device` | yes | Bedrock extraction, then validate and render |
-| `render <regmap.json>` | no | Validate and render a map you have |
+| `render <regmap.json>` | no | Validate and render a register or command map you have |
 | `compare <expected> <actual>` | no | Score one map against another |
 
 Exit codes: `0` generated, `2` blocked by validation errors, `1` other failure.
@@ -310,7 +336,8 @@ sam delete --stack-name sheet2silicon --region ap-south-1
 CI runs the suite and `cfn-lint` on every push. The tests:
 
 - compile the generated drivers with `gcc -std=c99 -Wall -Wextra -Wpedantic -Werror` and run them against fake I2C buses (big-endian with 8-bit addresses, little-endian with 16-bit addresses, 8/24/32-bit registers)
-- compile the headers as C++17
+- run the SSD1306 driver against an emulator of the chip's I2C protocol, and show that the emulator catches a wrong argument count
+- compile the headers as C++17, and both ESP32 demo sketches against a stub of the Arduino API
 - check the Converse request against the real `bedrock-runtime` API model with botocore's `Stubber`, offline
 - run the Lambda handler with fake S3 and Bedrock clients, including failures
 - keep the JSON schema inside what Bedrock structured outputs accept
@@ -323,13 +350,16 @@ CI runs the suite and `cfn-lint` on every push. The tests:
 - [x] ADS1115 example, flawed-map demo and ESP32 sketch
 - [x] Prompted-JSON mode for models without structured outputs (Amazon Nova)
 - [ ] Accuracy numbers from real datasheets (ADS1115, MPU6500), Claude against Nova
-- [ ] Command-based devices such as the SSD1306 OLED controller
+- [x] Command-based devices such as the SSD1306 OLED controller
+- [ ] Opcode-embedded parameters (SSD1306 `0xB0` to `0xB7` page start) and scrolling commands
 - [ ] SPI driver template
 - [ ] Rendered page images for scanned datasheets
 
 ## ⚠️ Limitations
 
 - The driver template covers I2C devices with 8- or 16-bit register addresses. SPI devices get the register header only, because SPI framing differs between parts.
+- A device is either register-based or command-based. A map with both is rejected.
+- Command devices: up to 8 argument bytes per command. Commands whose parameter is packed into the opcode (SSD1306 column start `0x00` to `0x1F`, start line `0x40` to `0x7F`, page start `0xB0` to `0xB7`) are left out and noted instead. Reading status back from a display is not generated.
 - Registers up to 32 bits. Two registers at one address (a read-only status and a write-only command, for example) are reported as an error.
 - Structured outputs cannot be combined with citations, and without citations the Converse document block works from the PDF's text layer. Register tables drawn as images and scanned datasheets will not be read well.
 - The validator catches contradictions, not every wrong value. A wrong reset value that is consistent everywhere passes. Read `report.md` and keep the datasheet open.
@@ -347,7 +377,8 @@ src/sheet2silicon/
 ├── pipeline.py    validate, render, write report.md
 ├── handler.py     Lambda entry point
 └── cli.py         s2s extract | render | compare
-examples/ads1115/  hand-checked map, flawed map, generated output, ESP32 sketch
+examples/ads1115/  register device: hand-checked map, flawed map, generated output, ESP32 sketch
+examples/ssd1306/  command device: hand-checked map, generated output, ESP32 sketch with a small graphics library
 tests/             pytest suite and C harnesses
 tools/             make_assets.py regenerates the images in assets/
 template.yaml      AWS SAM template
