@@ -147,7 +147,8 @@ class _Checker:
         return None
 
     def hex_value(self, value, where: str, *, allow_unknown: bool = False):
-        if allow_unknown and isinstance(value, str) and value.strip().lower() == "unknown":
+        # Models without structured outputs sometimes write null for "not stated".
+        if allow_unknown and (value is None or (isinstance(value, str) and value.strip().lower() == "unknown")):
             return None
         if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
             return value

@@ -114,6 +114,24 @@ def test_unknown_byte_order_defaults_to_big_with_warning(ads1115):
     assert any("assuming big-endian" in w for w in report.warnings)
 
 
+def test_null_reset_means_unknown(ads1115):
+    register(ads1115, "CONVERSION")["reset_value"] = None
+    field(ads1115, "CONVERSION", "D")["reset_value"] = None
+    field(ads1115, "CONFIG", "OS")["reset_value"] = None
+    reg_map, report = validate(ads1115)
+    assert report.errors == []
+    assert reg_map.registers[0].reset is None
+    assert reg_map.registers[1].fields[0].reset is None
+
+
+def test_malformed_model_output_reports_errors_without_raising():
+    junk = {"device": {"name": "X", "bus": "i2c", "register_address_bits": "8", "byte_order": 7},
+            "registers": [None, "CONFIG", {"name": 5, "fields": "none"}], "uncertainties": "n/a"}
+    reg_map, report = validate(junk)
+    assert reg_map is None
+    assert report.errors
+
+
 def test_reserved_fields_may_repeat(little_endian):
     cmd = register(little_endian, "CMD")
     cmd["fields"][1]["msb"] = 3

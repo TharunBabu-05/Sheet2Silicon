@@ -226,6 +226,23 @@ Use the PDF page numbers of the register-map section in your copy of the
 datasheet. To keep requests inside India, add
 `--model-id in.anthropic.claude-sonnet-5-6`.
 
+### Choosing a model
+
+| Model | `--model-id` | Output format |
+| --- | --- | --- |
+| Claude Sonnet 5.6 (default) | `global.anthropic.claude-sonnet-5-6` | **Enforced** by Bedrock structured outputs |
+| Amazon Nova 2 Lite | `global.amazon.nova-2-lite-v1:0` | **Prompted**: the schema is in the prompt and the reply is parsed leniently |
+
+Nova has no structured-output support, so nothing guarantees the JSON shape.
+The validator turns a missing or malformed field into a readable error instead
+of a crash, and `report.md` says which mode ran. Amazon models are not sold
+through AWS Marketplace, which matters for accounts on the AWS Free plan.
+Claude models are Marketplace products and may be unavailable there.
+
+```powershell
+.venv\Scripts\s2s extract ads1115.pdf --pages 27-29 --device ADS1115 --region ap-south-1 --model-id global.amazon.nova-2-lite-v1:0
+```
+
 | `s2s` command | AWS needed | What it does |
 | --- | --- | --- |
 | `extract <pdf> --pages --device` | yes | Bedrock extraction, then validate and render |
@@ -260,7 +277,7 @@ The bucket is named `sheet2silicon-<account id>-<region>` and the function
 
 | Parameter | Default | Meaning |
 | --- | --- | --- |
-| `BedrockModelId` | `global.anthropic.claude-sonnet-5-6` | Inference profile. `in.anthropic.claude-sonnet-5-6` keeps requests in India |
+| `BedrockModelId` | `global.anthropic.claude-sonnet-5-6` | Inference profile. `in.anthropic.claude-sonnet-5-6` keeps requests in India. `global.amazon.nova-2-lite-v1:0` runs in prompted-JSON mode |
 | `MaxOutputTokens` | `32000` | Output limit per datasheet, thinking plus JSON |
 | `LogRetentionDays` | `14` | CloudWatch Logs retention |
 
@@ -304,7 +321,8 @@ CI runs the suite and `cfn-lint` on every push. The tests:
 - [x] Register-map schema, validator and C templates
 - [x] Serverless pipeline: S3 → Lambda → Bedrock, as a SAM template
 - [x] ADS1115 example, flawed-map demo and ESP32 sketch
-- [ ] Accuracy numbers from real datasheets (ADS1115, MPU6500)
+- [x] Prompted-JSON mode for models without structured outputs (Amazon Nova)
+- [ ] Accuracy numbers from real datasheets (ADS1115, MPU6500), Claude against Nova
 - [ ] Command-based devices such as the SSD1306 OLED controller
 - [ ] SPI driver template
 - [ ] Rendered page images for scanned datasheets

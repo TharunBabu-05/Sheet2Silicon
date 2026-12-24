@@ -80,6 +80,11 @@ def render_report(
             f"- Model: `{extraction.model_id}`, {extraction.latency_ms / 1000:.1f} s, "
             f"{usage.get('inputTokens', '?')} input and {usage.get('outputTokens', '?')} output tokens"
         )
+        if not extraction.structured:
+            lines.append(
+                "- Output format: **prompted JSON**. This model has no structured-output support, "
+                "so the shape was not enforced. The checks below matter more here."
+            )
     lines.append("")
 
     if status == BLOCKED:

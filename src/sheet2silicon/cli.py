@@ -72,6 +72,8 @@ def cmd_extract(args) -> int:
     usage = extraction.usage
     print(f"model answered in {extraction.latency_ms / 1000:.1f} s "
           f"({usage.get('inputTokens', '?')} input, {usage.get('outputTokens', '?')} output tokens)")
+    if not extraction.structured:
+        print("note: this model has no structured outputs; the JSON shape was requested in the prompt, not enforced")
     result = build(extraction.register_map, source=pdf_path.name, pages=pages, extraction=extraction)
     files = dict(result.files)
     files["raw_extraction.json"] = json.dumps(extraction.register_map, indent=2) + "\n"
